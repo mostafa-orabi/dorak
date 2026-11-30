@@ -17,10 +17,10 @@ Status: **proposal and plan (week 0)**. Results will be added as the prototype p
 
 | Finding | Source |
 |---|---|
-| 46.7% of 484 outpatients at Ain Shams University Hospitals said they waited a long time | [Ain Shams University Hospitals outpatient study](https://search.bvsalud.org/gim/resource/pt/emr-51226) |
-| Waiting times were among the areas to improve for 459 outpatients at a Cairo general hospital (2025) | [Egyptian Journal of Nursing and Health Sciences](https://ejnh.journals.ekb.eg/article_447954.html) |
-| 5% to 30% of appointments are missed, depending on country and setting | [Systematic review, PubMed 38983686](https://pubmed.ncbi.nlm.nih.gov/38983686/) |
-| Clinics usually overbook "blindly", without predicting *when* a no-show is likely | [Predictive overbooking model, PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098) |
+| 46.7% of 484 outpatients at Ain Shams University Hospitals reported long waits (1999) | Journal of the Egyptian Public Health Association, [abstract](https://search.bvsalud.org/gim/resource/pt/emr-51226) |
+| Clinics usually overbook "blindly", without considering when a no-show is likely. In the authors' simulations, overbooking only where a no-show is predicted cut patient waiting by at least 6% and overtime by 27% compared with flat overbooking (2014) | Huang and Hanauer, Applied Clinical Informatics, [PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098) |
+
+We will add local evidence from interviews with clinics in Tanta.
 
 **Why it matters:** hours lost by patients, crowded waiting rooms, idle doctor time, lost clinic income, and patients who give up and never get treated.
 
@@ -30,7 +30,7 @@ Traced with the course framework from Section 1 (*AI Around Us*):
 
 | Stage | What Dorak does |
 |---|---|
-| **Sense** | reads each booking (age, days between booking and visit, past no-shows, SMS reminder, visit type) and live check-ins |
+| **Sense** | reads each booking (age, gender, days between booking and visit, SMS reminder, chronic conditions, the patient's past no-shows) and live check-ins |
 | **Perceive** | notices who is late, who is absent, and which visit is running long |
 | **Represent** | each patient as a show-up probability plus a visit-length distribution; the evening as a list of time slots |
 | **Reason / Predict** | *predicts* each patient's chance of not showing up; *reasons* that an absent patient frees a slot |
@@ -49,7 +49,7 @@ The intelligence is not the booking list. It is what Dorak does with the informa
 | **Performance measure** | average and maximum patient waiting time; doctor idle time; overtime after closing; share of patients who wait more than 30 minutes |
 | **Environment** | one clinic session (for example 7 pm to 11 pm), one doctor (extendable), the list of booked patients, random visit lengths, no-shows and late arrivals |
 | **Actuators** | publish each patient's arrival time; send "come later" messages; double-book selected slots; reorder the queue when someone is absent |
-| **Sensors** | booking data (history, lead time, visit type); check-in events (who arrived, when); start and end time of each consultation |
+| **Sensors** | booking data (patient history, days since booking, SMS reminder, visit type where the clinic records it); check-in events (who arrived, when); start and end time of each consultation |
 
 ### Environment properties
 
@@ -78,7 +78,7 @@ Dorak is rational in the course's sense: it cannot know who will show up (*ratio
 ## 4. Methods, and why these
 
 1. **Learning: predict the no-show probability of each appointment.** Simple, explainable models first (Naive Bayes, logistic regression, decision tree). Trained on earlier dates and tested on later dates the model never saw, so the result reflects real future use.
-2. **Uncertainty: model the evening as random.** Show-up is a coin flip with the predicted probability; visit length follows a distribution per visit type. A plan is scored by simulating many evenings (Monte Carlo) and averaging waiting, idle time and overtime.
+2. **Uncertainty: model the evening as random.** Show-up is a coin flip with the predicted probability; visit length follows a distribution taken from the Tanta clinic interviews (stated as assumptions until measured). A plan is scored by simulating many evenings (Monte Carlo) and averaging waiting, idle time and overtime.
 3. **Search: find the best plan.** The plan is an assignment, not a path: each patient gets a time slot, and some slots are double-booked. We compare two searches over complete plans:
    - **Hill climbing** with random restarts: change one arrival time and keep the change if the simulated cost drops.
    - **Genetic algorithm** (Section 7): a chromosome holds one gene per patient, the gene is the time slot; fitness is the simulated expected cost.
@@ -110,14 +110,16 @@ Metrics: average and maximum wait, doctor idle time, overtime, share of patients
 
 ## 6. Data
 
-- **[Medical Appointment No Shows](https://www.kaggle.com/datasets/joniarroba/noshowappointments)** (Kaggle): 110,527 real appointments from public clinics in Vitória, Brazil, with 14 variables, each labelled *showed* or *no-show*.
+- **[Medical Appointment No Shows](https://www.kaggle.com/datasets/joniarroba/noshowappointments)** (Kaggle, licence CC BY-NC-SA 4.0): 110,527 real appointments from public clinics in Vitória, Brazil, each labelled *showed* or *no-show*. Its 14 columns: patient ID, appointment ID, gender, scheduled day, appointment day, age, neighbourhood, welfare programme (Bolsa Família), hypertension, diabetes, alcoholism, disability, SMS received, no-show.
+- **What it does not contain:** visit type, visit length or time of day. Visit lengths and session hours come from the Tanta interviews.
 - **Local field data:** short interviews with clinics in Tanta (how they book, typical visit length, how often patients miss). Every number in the project will say whether it comes from Brazil or from Tanta.
 
 ## 7. Research we build on
 
+- Huang and Hanauer (2014): predictive, patient-specific overbooking, compared with flat overbooking ([PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098)).
 - LaGanga and Lawrence: the value of overbooking under different no-show rates, using analytical and simulation models ([working paper](https://leeds-faculty.colorado.edu/lawrencs/Research/ApptSched/SchedOvbCost101905.pdf)).
-- Predictive, patient-specific overbooking ([PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098)).
-- Reading list: Klassen and Yoogalingam (2009), simulation optimisation for outpatient appointments; Li et al. (2019), individualised no-show predictions for overbooking.
+- Li et al. (2019), *Production and Operations Management* 28(8): individualised no-show predictions for overbooking and reminders ([record](https://ideas.repec.org/a/bla/popmgt/v28y2019i8p2068-2086.html)).
+- Reading list: Klassen and Yoogalingam (2009), simulation optimisation for outpatient appointments.
 
 ## 8. How Dorak uses the whole course
 
@@ -164,4 +166,4 @@ Simulation-based optimisation; testing a model on future data instead of a rando
 
 ## 13. Business angle
 
-Clinics lose income from empty slots and patients lose hours. Dorak could become a "smart arrival time" add-on for clinic booking, delivered as simple text or WhatsApp messages.
+Clinics lose income from empty slots and patients lose hours. Dorak could become a "smart arrival time" add-on for clinic booking, delivered as simple text or WhatsApp messages. (A commercial version would need data with a commercial licence; the Kaggle set is non-commercial.)
