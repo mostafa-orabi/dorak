@@ -58,6 +58,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background:
 .slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
 img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@page { size: 1920px 1080px; margin: 0; }
 @media print {
     html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
     .deck-viewport { position: static; overflow: visible; background: #fff; }
@@ -133,7 +134,10 @@ h2 { font-family: var(--font-display); font-weight: 700; font-size: 76px; line-h
     transition-delay: calc(var(--d, 0) * 130ms + 80ms);
 }
 .slide.visible .reveal { opacity: 1; transform: none; }
-@media print { .reveal { opacity: 1 !important; transform: none !important; } }
+@media print {
+    .reveal { opacity: 1 !important; transform: none !important; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
 
 /* ===========================================
    SLIDE 1: THE PROBLEM
@@ -271,13 +275,14 @@ tr.win td:last-child { border-radius: 0 16px 16px 0; }
    SLIDE 8: TEAM
    =========================================== */
 .team { margin-top: 40px; }
-.member { display: grid; grid-template-columns: 560px 1fr; gap: 40px; padding: 22px 0; border-top: 1.5px solid var(--line); align-items: baseline; }
+.member { display: grid; grid-template-columns: 640px 1fr; gap: 40px; padding: 16px 0; border-top: 1.5px solid var(--line); align-items: baseline; }
 .member:last-child { border-bottom: 1.5px solid var(--line); }
-.member .nm { font-family: var(--font-display); font-size: 36px; font-weight: 700; color: var(--nile); line-height: 1.2; }
+.member .nm { font-family: var(--font-display); font-size: 40px; font-weight: 700; color: var(--nile); line-height: 1.2; }
 .member .nm small { display: block; font-family: var(--font-body); font-size: 21px; font-weight: 500; color: var(--apricot-ink); }
 .member .t { font-size: 27px; color: var(--slate); }
-.thanks { margin-top: 40px; display: flex; align-items: center; gap: 24px; }
-.thanks .big { font-family: var(--font-display); font-size: 48px; font-weight: 700; color: var(--nile); }
+.thanks { margin-top: 34px; }
+.thanks .big { font-family: var(--font-display); font-size: 40px; font-weight: 700; color: var(--nile); line-height: 1.2; }
+.thanks .links { display: flex; gap: 16px; margin-top: 16px; }
 
 /* ===========================================
    DECK CONTROLS (outside the stage; fade out when idle)
@@ -487,8 +492,8 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
             <h3>The doctor runs late</h3>
             <ol class="steps">
                 <li><span class="who B">B</span><span>After a reset, book Dr. Mariam's morning session again.</span></li>
-                <li><span class="who A">A</span><span>Record a 130-minute doctor delay. The morning is flagged as a conflict; no visit is deleted.</span></li>
-                <li><span class="who B">B</span><span>Salma reschedules to the afternoon session, and the conflict clears.</span></li>
+                <li><span class="who A">A</span><span>Record a 130-minute doctor delay. The morning is flagged for review and each patient is offered 16:00; no visit is deleted.</span></li>
+                <li><span class="who B">B</span><span>Salma moves to 16:00. The flag clears and the other three are re-planned from 11:10.</span></li>
             </ol>
         </div>
     </div>
@@ -555,7 +560,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
             <ul>
                 <li><b>No-show prediction:</b> staff mark a no-show and Dorak re-plans, but it does not predict one yet.</li>
                 <li><b>A local demo:</b> accounts and data live in the browser, with no server or secure sign-in.</li>
-                <li>Messages are previews that staff send by hand.</li>
+                <li>In-app notices are automatic; WhatsApp messages are previews that staff send by hand.</li>
                 <li>Bounded search: a good plan, not a guaranteed optimum.</li>
             </ul>
         </div>
@@ -580,18 +585,17 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
         <div>08 / 08</div>
     </div>
     <div class="kicker reveal">The team</div>
-    <h2 class="reveal" style="--d:1">Who built what</h2>
+    <h2 class="reveal" style="--d:1">Who built Dorak</h2>
     <div class="team">
-        <div class="member reveal" style="--d:2"><div class="nm">Mostafa Tarek El-Naggar<small>Team lead</small></div><div class="t">Problem research, PEAS and environment, the baseline rules, the evaluation script</div></div>
-        <div class="member reveal" style="--d:3"><div class="nm">Mostafa Orabi</div><div class="t">Demo data generator, assumptions, fairness rules (late arrivals go last, visits in progress stay locked)</div></div>
-        <div class="member reveal" style="--d:4"><div class="nm">Mahmoud El-Gohary</div><div class="t">Monte Carlo simulator, cost function, live re-planning</div></div>
-        <div class="member reveal" style="--d:5"><div class="nm">Ibrahim Malwa</div><div class="t">Hill climbing and the genetic algorithm</div></div>
-        <div class="member reveal" style="--d:6"><div class="nm">Mohamed Abdelwahab El-Deltony</div><div class="t">Arabic interface, notices and message previews, decision explanations</div></div>
+        <div class="member reveal" style="--d:2"><div class="nm">Mostafa Tarek El-Naggar</div><div class="t">Team lead</div></div>
+        <div class="member reveal" style="--d:3"><div class="nm">Mostafa Orabi</div><div class="t"></div></div>
+        <div class="member reveal" style="--d:4"><div class="nm">Mahmoud El-Gohary</div><div class="t"></div></div>
+        <div class="member reveal" style="--d:5"><div class="nm">Ibrahim Malwa</div><div class="t"></div></div>
+        <div class="member reveal" style="--d:6"><div class="nm">Mohamed Abdelwahab El-Deltony</div><div class="t"></div></div>
     </div>
     <div class="thanks reveal" style="--d:7">
-        <span class="big">Thank you.</span>
-        <span class="pill nile">Questions</span>
-        <span class="pill">github.com/mostafa-orabi/dorak</span>
+        <div class="big">Who goes next? Dorak tells each patient, and re-plans when the day changes.</div>
+        <div class="links"><span class="pill nile">Thank you · Questions</span><span class="pill">github.com/mostafa-orabi/dorak</span></div>
     </div>
 </section>
 

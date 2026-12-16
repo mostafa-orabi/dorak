@@ -55,7 +55,7 @@ Compare current plan and FCFS. Try direct insertion and bounded fallback search 
 
 GA uses feasible seeds, tournament selection with fitness 1/(1+cost), order crossover, swap mutation 0.15, two elites, up to 24 members and 30 generations. Both limit exploration of factorial order spaces. Neither guarantees optimality. No assumptions about course coverage.
 
-Monte Carlo evaluates up to seven distinct plans including baseline with 100 shared seeded draws by ticket. Duration multipliers 0.8, 1, 1.3 have probabilities 0.2, 0.6, 0.2. Simulated starts respect planned times, preceding visits and breaks. Mean weighted wait plus stability and three times mean overtime determines selection, preserving baseline on a tie. Planned feasibility does not guarantee actual completion times. The comparison script reproduces slide 5. Both searches tie at 320 while simulation favors a different order with equal planned cost.
+Monte Carlo evaluates up to seven distinct plans including baseline with 100 shared seeded draws by ticket. Duration multipliers 0.8, 1, 1.3 have probabilities 0.2, 0.6, 0.2. Simulated starts respect planned times, preceding visits and breaks. Mean weighted wait plus stability and three times mean overtime determines selection, preserving baseline on a tie. Planned feasibility does not guarantee actual completion times. The comparison script reproduces the results slide (slide 6). Both searches tie at 320 while simulation favors a different order with equal planned cost.
 
 ## Files and limits
 
