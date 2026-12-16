@@ -1,49 +1,748 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Dorak • CS313</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dorak · CS313</title>
+
+<!-- Fonts: El Messiri (display) and IBM Plex Sans Arabic (body). Both carry Latin and Arabic. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#102e2c;color:#163936;font:2.05vw/1.42 Arial,sans-serif;display:grid;min-height:100vh;place-content:center}section{width:100vw;height:56.25vw;background:#fffdf6;padding:4vw 6vw;position:relative;display:none;border-top:.8vw solid #148075}
-section.current{display:block}small,footer{color:#086c60;letter-spacing:.12em;font:bold 1.4vw Arial}h1{font-size:4.4vw;margin:1vw 0 2vw;line-height:1.08;letter-spacing:-.15vw}p{margin:1.4vw 0}b{color:#05685d}div{display:flex;gap:1vw;margin:1vw 0}article{flex:1;padding:1.25vw;background:#e3f2eb;border-radius:.7vw}strong{color:#925410}article b{display:block}aside{padding:1vw 1.4vw;background:#ffedc4;border-left:.4vw solid #cc8723}footer{position:absolute;bottom:2.6vw}nav{position:fixed;right:5vw;bottom:2vh}button{background:#096c61;color:white;border:1px solid white;padding:.5vw 1.25vw;font-size:1.6vw;cursor:pointer}table{width:100%;text-align:right;border-collapse:collapse}td,th{padding:.7vw;border-bottom:1px solid #bcd5ce}td:first-child,th:first-child{text-align:left}tr:last-child{background:#dcf1e7}
-@media(min-aspect-ratio:16/9){body{zoom:calc(100vh / 56.25vw)}}
-@page{size:16in 9in;margin:0}@media print{body{display:block;zoom:1;print-color-adjust:exact}section{display:block;break-after:page}nav{display:none}}
+/* ===========================================
+   THEME: "Dawn on the Nile"
+   Change these variables to change the whole deck.
+   =========================================== */
+:root {
+    --nile: #0E3B43;          /* brand surfaces, headings */
+    --ink: #0F2A2F;           /* body text */
+    --slate: #3F5A5E;         /* secondary text */
+    --muted: #587073;         /* notes, labels */
+    --apricot: #F2B48A;       /* dawn accent: "your turn" */
+    --apricot-ink: #A85A2A;   /* apricot text on light */
+    --apricot-wash: #FBE9DC;
+    --mist: #EEF3F1;          /* page */
+    --white: #FFFFFF;
+    --nile-wash: #DCE8E5;
+    --line: rgba(14, 59, 67, 0.14);
+    --line-soft: rgba(14, 59, 67, 0.09);
+
+    --stage-bg: #0F2A2F;
+    --slide-bg: var(--mist);
+
+    --font-display: 'El Messiri', Georgia, serif;
+    --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --slow: 1.1s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff);
+}
+.slide {
+    position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden;
+    display: block; visibility: hidden; opacity: 0; pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide {
+        position: relative; display: block !important; visibility: visible !important;
+        opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px;
+        break-after: page; page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   SLIDE FRAME AND TYPE
+   =========================================== */
+.slide {
+    font-family: var(--font-body);
+    color: var(--ink);
+    font-size: 30px;
+    line-height: 1.45;
+    padding: 64px 120px 0;
+    font-variant-numeric: tabular-nums;
+}
+.top {
+    display: flex; justify-content: space-between; align-items: center;
+    height: 56px; font-size: 22px; color: var(--muted);
+}
+.mark { display: flex; align-items: center; gap: 16px; font-family: var(--font-display); font-size: 32px; font-weight: 700; color: var(--nile); }
+.mark .ar { font-weight: 600; color: var(--slate); }
+/* The logo: a Nile square with a rising apricot sun */
+.logo { width: 46px; height: 46px; border-radius: 13px; background: var(--nile); position: relative; overflow: hidden; }
+.logo::after {
+    content: ""; position: absolute; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--apricot); left: 10px; top: 22px;
+}
+.kicker { margin-top: 44px; font-size: 26px; font-weight: 600; color: var(--apricot-ink); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 100px; line-height: 1.04; color: var(--nile); margin-top: 8px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 76px; line-height: 1.08; color: var(--nile); margin-top: 6px; }
+.lede { font-size: 32px; color: var(--slate); margin-top: 18px; max-width: 1400px; }
+
+/* Double-frame card: an outer line and a quiet inner frame */
+.card {
+    background: var(--white); border: 1.5px solid var(--line); border-radius: 32px;
+    padding: 36px 40px;
+    box-shadow: inset 0 0 0 10px var(--white), inset 0 0 0 11.5px var(--line-soft);
+}
+.pill {
+    display: inline-flex; align-items: center; gap: 10px; border-radius: 999px;
+    padding: 10px 26px; font-size: 25px; font-weight: 600; color: var(--nile);
+    background: var(--white); border: 1.5px solid var(--line);
+}
+.pill.nile { background: var(--nile); color: var(--white); border-color: var(--nile); }
+.pill.hot { background: var(--apricot); border-color: var(--apricot); color: var(--ink); }
+
+.foot {
+    position: absolute; left: 120px; right: 120px; bottom: 48px;
+    border-top: 1.5px solid var(--line); padding-top: 18px;
+    font-size: 21px; line-height: 1.5; color: var(--muted);
+}
+.foot b { color: var(--slate); font-weight: 600; }
+
+/* ===========================================
+   ANIMATION: slow, fluid reveals.
+   Set --d on an element to stagger it (0, 1, 2 ...).
+   =========================================== */
+.reveal {
+    opacity: 0; transform: translateY(26px);
+    transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease);
+    transition-delay: calc(var(--d, 0) * 130ms + 80ms);
+}
+.slide.visible .reveal { opacity: 1; transform: none; }
+@media print { .reveal { opacity: 1 !important; transform: none !important; } }
+
+/* ===========================================
+   SLIDE 1: THE PROBLEM
+   =========================================== */
+.s1 { display: grid; grid-template-columns: 940px 640px; gap: 100px; margin-top: 28px; }
+.s1 h1 { margin-top: 10px; }
+.facts { margin-top: 40px; display: grid; gap: 0; }
+.fact { display: grid; grid-template-columns: 230px 1fr; gap: 24px; padding: 20px 0; border-top: 1.5px solid var(--line); }
+.fact:last-child { border-bottom: 1.5px solid var(--line); }
+.fact .lbl { font-weight: 600; color: var(--apricot-ink); font-size: 26px; padding-top: 3px; }
+.fact .t { font-size: 29px; color: var(--ink); }
+.goal { margin-top: 34px; display: inline-block; background: var(--nile); color: var(--white); border-radius: 999px; padding: 16px 34px; font-size: 27px; font-weight: 500; }
+
+/* The dawn panel: flat shapes only (sky, sun, water, reflections) */
+.dawn { position: relative; height: 860px; border-radius: 44px; overflow: hidden; background: linear-gradient(180deg, #0E3B43 0%, #1A4C53 50%, #3C6766 72%); }
+.sun {
+    position: absolute; width: 340px; height: 340px; border-radius: 50%; background: var(--apricot);
+    left: 150px; top: 449px; transform: translateY(90px);
+    transition: transform 2.8s var(--ease) 0.3s;
+}
+.slide.visible .sun { transform: none; }
+.water { position: absolute; left: 0; right: 0; top: 619px; bottom: 0; background: #0B323A; }
+.water i { position: absolute; height: 4px; border-radius: 4px; background: rgba(242, 180, 138, 0.55); }
+.water i.m { background: rgba(238, 243, 241, 0.16); }
+.ticket {
+    position: absolute; top: 56px; left: 52px; right: 52px; z-index: 2;
+    background: var(--white); border-radius: 32px; padding: 34px 40px 30px;
+    box-shadow: inset 0 0 0 10px var(--white), inset 0 0 0 11.5px var(--line-soft), 0 26px 60px rgba(8, 30, 34, 0.35);
+}
+.ticket .lbl { font-size: 23px; color: var(--muted); font-weight: 500; }
+.ticket .time { font-family: var(--font-display); font-size: 124px; line-height: 1; color: var(--nile); font-weight: 700; margin: 10px 0 18px; }
+.ticket .row { display: flex; gap: 12px; flex-wrap: wrap; }
+.ticket .doc { margin-top: 18px; font-size: 23px; color: var(--slate); }
+.dawn .cap { position: absolute; left: 52px; bottom: 30px; z-index: 2; font-size: 20px; color: rgba(238, 243, 241, 0.72); }
+
+/* ===========================================
+   SLIDE 2: PEAS
+   =========================================== */
+.peas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 52px; }
+.peas .card { min-height: 360px; }
+.peas .letter { font-family: var(--font-display); font-size: 72px; line-height: 1; color: var(--apricot-ink); font-weight: 700; }
+.peas h3 { font-size: 30px; font-weight: 600; color: var(--nile); margin: 18px 0 12px; }
+.peas p { font-size: 27px; color: var(--slate); line-height: 1.45; }
+.envrow { margin-top: 44px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.envrow .lbl { font-size: 26px; font-weight: 600; color: var(--nile); margin-right: 12px; }
+
+/* ===========================================
+   SLIDE 3: FORMULATION + WORKED EXAMPLE
+   =========================================== */
+.s3 { display: grid; grid-template-columns: 820px 800px; gap: 60px; margin-top: 36px; }
+.spec { display: grid; }
+.spec .row { display: grid; grid-template-columns: 150px 1fr; gap: 22px; padding: 18px 0; border-top: 1.5px solid var(--line); }
+.spec .row:last-of-type { border-bottom: 1.5px solid var(--line); }
+.spec .lbl { font-weight: 600; color: var(--apricot-ink); font-size: 26px; padding-top: 2px; }
+.spec .t { font-size: 27px; }
+.formula { font-weight: 600; color: var(--nile); font-size: 29px; }
+.spec .sub { font-size: 22px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.note { margin-top: 22px; font-size: 23px; color: var(--slate); background: var(--apricot-wash); border-radius: 22px; padding: 16px 24px; }
+.ex .lbl { font-size: 23px; font-weight: 600; color: var(--muted); }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 12px 0 24px; }
+.chip { border: 1.5px solid var(--line); border-radius: 22px; padding: 12px 0; text-align: center; background: var(--mist); }
+.chip b { display: block; font-size: 29px; color: var(--nile); font-weight: 600; }
+.chip span { font-size: 21px; color: var(--muted); }
+.chip.hot { background: var(--apricot); border-color: var(--apricot); }
+.chip.hot b, .chip.hot span { color: var(--ink); }
+.ledger { border-top: 1.5px solid var(--line); margin-top: 4px; }
+.ledger div { display: flex; justify-content: space-between; padding: 11px 0; font-size: 24px; border-bottom: 1.5px solid var(--line-soft); }
+.ledger div span:last-child { font-weight: 600; color: var(--nile); }
+.ledger div.total { border-bottom: none; font-size: 28px; font-weight: 600; color: var(--nile); padding-top: 14px; }
+.ledger div.total span:last-child { color: var(--apricot-ink); }
+
+/* ===========================================
+   SLIDE 4: SEARCH PIPELINE
+   =========================================== */
+.strip { display: flex; align-items: center; gap: 18px; margin-top: 30px; font-size: 27px; color: var(--slate); }
+.strip .sp { flex: 1; }
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 46px; margin-top: 36px; position: relative; }
+.pipe .card { min-height: 330px; position: relative; padding: 32px 34px; }
+.pipe .card + .card::before {
+    content: "→"; position: absolute; left: -40px; top: 132px; font-size: 34px; color: var(--apricot-ink); font-weight: 600;
+}
+.pipe .n { width: 48px; height: 48px; border-radius: 50%; background: var(--nile); color: var(--white); display: grid; place-items: center; font-weight: 600; font-size: 24px; }
+.pipe h3 { font-size: 29px; font-weight: 600; color: var(--nile); margin: 16px 0 10px; }
+.pipe p { font-size: 24px; color: var(--slate); line-height: 1.45; }
+.why { margin-top: 34px; display: grid; grid-template-columns: 230px 1fr 1fr; gap: 34px; align-items: start; background: var(--nile-wash); border-radius: 28px; padding: 26px 36px; }
+.why .lbl { font-family: var(--font-display); font-size: 32px; font-weight: 700; color: var(--nile); line-height: 1.2; }
+.why p { font-size: 24px; color: var(--ink); line-height: 1.45; }
+.why b { color: var(--nile); }
+
+/* ===========================================
+   SLIDE 5: LIVE DEMO
+   =========================================== */
+.setup { margin-top: 22px; display: flex; gap: 14px; flex-wrap: wrap; }
+.cases { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
+.case h3 { font-family: var(--font-display); font-size: 36px; font-weight: 700; color: var(--nile); }
+.case .tag { font-size: 23px; font-weight: 600; color: var(--apricot-ink); }
+.steps { list-style: none; margin-top: 18px; }
+.steps li { display: grid; grid-template-columns: 64px 1fr; gap: 18px; padding: 16px 0; border-top: 1.5px solid var(--line-soft); font-size: 26px; align-items: start; }
+.steps .who { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 23px; }
+.steps .A { background: var(--nile); color: var(--white); }
+.steps .B { background: var(--apricot); color: var(--ink); }
+.extra { margin-top: 30px; font-size: 24px; color: var(--slate); }
+.extra b { color: var(--nile); }
+
+/* ===========================================
+   SLIDE 6: RESULTS TABLES
+   =========================================== */
+.res { display: grid; grid-template-columns: 930px 690px; gap: 60px; margin-top: 34px; }
+.res .cap { font-size: 23px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 26px; }
+th { text-align: right; font-weight: 600; font-size: 21px; color: var(--muted); padding: 10px 12px; border-bottom: 1.5px solid var(--line); line-height: 1.3; }
+td { text-align: right; padding: 15px 12px; border-bottom: 1.5px solid var(--line-soft); }
+th:first-child, td:first-child { text-align: left; }
+td:first-child { font-weight: 600; color: var(--nile); }
+tr.win td { background: var(--apricot-wash); }
+tr.win td:first-child { border-radius: 16px 0 0 16px; }
+tr.win td:last-child { border-radius: 0 16px 16px 0; }
+.res .say { margin-top: 18px; font-size: 23px; color: var(--slate); line-height: 1.45; }
+
+/* ===========================================
+   SLIDE 7: WORKS / NOT YET / NEXT
+   =========================================== */
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 34px; margin-top: 44px; }
+.three .card { min-height: 600px; }
+.three h3 { display: inline-block; font-size: 25px; font-weight: 600; border-radius: 999px; padding: 8px 24px; }
+.h-works { background: var(--nile); color: var(--white); }
+.h-not { background: var(--apricot); color: var(--ink); }
+.h-next { background: var(--nile-wash); color: var(--nile); }
+.three ul { list-style: none; margin-top: 18px; }
+.three li { font-size: 25px; line-height: 1.42; padding: 14px 0; border-top: 1.5px solid var(--line-soft); color: var(--ink); }
+.three li:first-child { border-top: none; }
+.three li b { color: var(--nile); font-weight: 600; }
+
+/* ===========================================
+   SLIDE 8: TEAM
+   =========================================== */
+.team { margin-top: 40px; }
+.member { display: grid; grid-template-columns: 560px 1fr; gap: 40px; padding: 22px 0; border-top: 1.5px solid var(--line); align-items: baseline; }
+.member:last-child { border-bottom: 1.5px solid var(--line); }
+.member .nm { font-family: var(--font-display); font-size: 36px; font-weight: 700; color: var(--nile); line-height: 1.2; }
+.member .nm small { display: block; font-family: var(--font-body); font-size: 21px; font-weight: 500; color: var(--apricot-ink); }
+.member .t { font-size: 27px; color: var(--slate); }
+.thanks { margin-top: 40px; display: flex; align-items: center; gap: 24px; }
+.thanks .big { font-family: var(--font-display); font-size: 48px; font-weight: 700; color: var(--nile); }
+
+/* ===========================================
+   DECK CONTROLS (outside the stage; fade out when idle)
+   =========================================== */
+.deck-controls {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    background: rgba(15, 42, 47, 0.86); border-radius: 999px;
+    font: 500 15px var(--font-body); color: #EEF3F1;
+    opacity: 0; transition: opacity 0.5s ease;
+}
+.deck-controls.show { opacity: 1; }
+.deck-controls button {
+    width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(238, 243, 241, 0.14); color: #EEF3F1; font-size: 17px;
+}
+.deck-controls span { min-width: 56px; text-align: center; }
+
+/* ===========================================
+   INLINE EDITING (press E, or hover the top-left corner)
+   Ctrl+S saves an edited copy of this file.
+   =========================================== */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+    position: fixed; top: 16px; left: 16px; z-index: 10001; width: 44px; height: 44px; border-radius: 50%;
+    border: 0; background: var(--apricot); color: var(--ink); font-size: 20px; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.45); outline-offset: 4px; }
+@media print { .edit-hotzone, .edit-toggle { display: none !important; } }
 </style>
-<section><small>DORAK　 /　 CS313　　01</small><h1>Who goes next at the clinic?</h1>
-<p>Four patients have arrived. Ticket 9 requests priority. The queue stays in booking order until a clinician approves the request.</p>
-<b>Pending request</b><div><article>09:00　#1</article><article>09:15　#2</article><article>09:30　#3</article><article><strong>09:45　#9</strong></article></div>
-<b>After approval and replanning</b><div><article><strong>09:00　#9</strong></article><article>09:15　#1</article><article>09:30　#2</article><article>09:45　#3</article></div>
-<aside>Ticket 9 gains 45 minutes. Three patients each wait 15 minutes longer.</aside>
-<footer>ONE CLINIC　 /　 SYNTHETIC DATA</footer></section>
-<section><small>AGENT　 /　 02</small><h1>How the scheduler responds</h1>
-<div><article><b>Performance</b>Zero invalid slots, lower weighted waits and fewer changes.</article><article><b>Environment</b>Doctors, sessions, patients, arrivals and variable visit lengths.</article></div>
-<div><article><b>Actuators</b>Assign times, reorder visits, offer alternatives and prepare alerts.</article><article><b>Sensors</b>Clock, bookings, check-ins, clinician approvals and visit status.</article></div>
-<p>One model-based utility agent updates a rolling schedule. People act independently. Future arrivals and durations are only partly observable.</p>
-<aside>Dynamic, sequential and stochastic. The agent makes discrete decisions on a minute grid.</aside></section>
-<section><small>OBJECTIVE　 /　 03</small><h1>Feasibility comes first</h1>
-<p>Check doctor and patient conflicts, breaks, opening hours, visit length and arrival. Lock active and completed visits. Late arrivals join the tail.</p>
-<div><article><b>Ticket 9 at 09:00</b>Base 1 + approval 5 + age bonus 0 + wait bonus 0 + rank 0 = <b>6</b></article><article><b>Moving 45 minutes earlier</b>Weighted wait falls by 270. The change penalty for this ticket alone is 2 × 45 = <b>90</b></article></div>
-<p>Across all four tickets, planned cost falls from 335 to 320 after counting every change.</p>
-<aside>Without check-in, ticket 9 keeps its earliest confirmed arrival even with approval.</aside></section>
-<section><small>SEARCH　 /　 04</small><h1>Two ways to search the queue</h1>
-<p>Four visits have 24 possible orders. Ten visits have over 3.6 million. Decode each candidate into times and reject conflicts.</p>
-<div><article><b>Hill Climbing</b><p>Start from a feasible order. Try swaps and insertions. Keep the best strict improvement.</p>A local optimum can stop progress.</article><article><b>Genetic Algorithm</b><p>Start with up to 24 orders. Select parents by tournament, cross orders and mutate with probability 0.15.</p>Keep elites for 30 generations.</article></div>
-<aside>Both reached a planned cost of 320. Neither search guarantees a global optimum.</aside></section>
-<section><small>UNCERTAINTY　 /　 05</small><h1>Same scenarios, different waits</h1>
-<p>Each ticket receives the same 100 seeded duration draws across plans. Longer visits push later starts past breaks and may cause overtime.</p>
-<table><tr><th>Method</th><th>Planned</th><th>Mean objective</th><th>Moved</th><th>Violations</th></tr>
-<tr><td>FCFS</td><td>335</td><td>355.45</td><td>0</td><td>0</td></tr>
-<tr><td>Hill Climbing</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
-<tr><td>Genetic Algorithm</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
-<tr><td>Monte Carlo selection</td><td>320</td><td>328.26</td><td>4</td><td>0</td></tr></table>
-<p>Monte Carlo evaluates shortlisted orders. The mean includes weighted waits, change penalties and 3 × overtime minutes.</p>
-<footer>REPRODUCE WITH　 npm run compare</footer></section>
-<section><small>LIVE DEMO　 /　 06</small><h1>Follow ticket 9 in two tabs</h1>
-<div><article><b>01　Patient</b>Book Mariam at 09:00 with a priority request. Check the assigned time of 09:45.</article><article><b>02　Owner</b>Check in Salma. Record external approval. Watch the patient tab update.</article><article><b>03　Patient</b>Verify 09:00, preview the message with staff and cancel.</article></div>
-<p>Try Omar’s full morning session. The patient chooses whether to accept another session.</p>
-<aside>Local simulation only. Sign-in is simulated, messages require manual sending and actual visit lengths remain uncertain.</aside>
-<footer dir="rtl">إبراهيم محمود　 •　 محمد عبدالوهاب　 •　 مصطفى عرابي　 •　 مصطفى النجار　 •　 محمود الجوهاري</footer></section>
-<nav><button onclick="show(i-1)" aria-label="Previous">←</button><button onclick="show(i+1)" aria-label="Next">→</button></nav>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =========================================================
+     SLIDE 1: THE PROBLEM (1 minute)
+     ========================================================= -->
+<section class="slide active visible" aria-label="The problem">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>CS313 Artificial Intelligence · Tanta University · 01 / 08</div>
+    </div>
+    <div class="s1">
+        <div>
+            <div class="kicker reveal">The problem</div>
+            <h1 class="reveal" style="--d:1">Who goes next<br>at the clinic?</h1>
+            <div class="facts">
+                <div class="fact reveal" style="--d:2"><div class="lbl">The place</div><div class="t">A clinic with several doctors, each running a morning and an evening session.</div></div>
+                <div class="fact reveal" style="--d:3"><div class="lbl">Who waits</div><div class="t">Patients sit in the waiting room without knowing their turn. The assistant juggles the queue by hand.</div></div>
+                <div class="fact reveal" style="--d:4"><div class="lbl">What goes wrong</div><div class="t">A long visit, a late doctor or a priority case shifts everyone's turn, and nobody hears the new time.</div></div>
+            </div>
+            <div class="goal reveal" style="--d:5">Dorak's goal: every patient knows their time, and the plan absorbs the day's changes.</div>
+        </div>
+        <div class="dawn reveal" style="--d:1" aria-hidden="true">
+            <div class="ticket">
+                <div class="lbl">Your expected time</div>
+                <div class="time">09:45</div>
+                <div class="row"><span class="pill hot">Ticket #9</span><span class="pill">3 ahead of you</span></div>
+                <div class="doc">Dr. Mariam Adel · Internal medicine</div>
+            </div>
+            <div class="sun"></div>
+            <div class="water">
+                <i style="top:26px;left:170px;width:300px"></i>
+                <i style="top:62px;left:205px;width:230px"></i>
+                <i style="top:98px;left:240px;width:160px"></i>
+                <i style="top:134px;left:275px;width:90px"></i>
+                <i class="m" style="top:44px;left:40px;width:90px"></i>
+                <i class="m" style="top:116px;left:72px;width:120px"></i>
+                <i class="m" style="top:80px;left:500px;width:100px"></i>
+                <i class="m" style="top:160px;left:470px;width:70px"></i>
+            </div>
+            <div class="cap">Synthetic demo data</div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     SLIDE 2: THE AGENT (PEAS and environment)
+     ========================================================= -->
+<section class="slide" aria-label="The agent">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>02 / 08</div>
+    </div>
+    <div class="kicker reveal">The agent</div>
+    <h2 class="reveal" style="--d:1">How Dorak sees the clinic</h2>
+    <p class="lede reveal" style="--d:2">A model-based, utility-based agent: it keeps a live model of every session and re-plans after each event.</p>
+    <div class="peas">
+        <div class="card reveal" style="--d:3"><div class="letter">P</div><h3>Performance</h3><p>No invalid appointments, lower weighted waiting, fewer disruptive moves.</p></div>
+        <div class="card reveal" style="--d:4"><div class="letter">E</div><h3>Environment</h3><p>Doctors, sessions and breaks, patients, arrivals and visits of varying length.</p></div>
+        <div class="card reveal" style="--d:5"><div class="letter">A</div><h3>Actuators</h3><p>Assign times, reorder the queue, offer another session, post in-app notices.</p></div>
+        <div class="card reveal" style="--d:6"><div class="letter">S</div><h3>Sensors</h3><p>The clock, bookings, check-ins, the doctor's priority decision and visit status.</p></div>
+    </div>
+    <div class="envrow reveal" style="--d:7">
+        <span class="lbl">The environment</span>
+        <span class="pill">Partially observable</span>
+        <span class="pill">Stochastic</span>
+        <span class="pill">Sequential</span>
+        <span class="pill">Dynamic</span>
+        <span class="pill">Discrete minutes</span>
+        <span class="pill">Multi-agent</span>
+    </div>
+</section>
+
+<!-- =========================================================
+     SLIDE 3: PROBLEM FORMULATION + TICKET 9 WORKED EXAMPLE
+     Numbers: compare.js, fixed demo clock (16 Dec 2026, 09:00)
+     ========================================================= -->
+<section class="slide" aria-label="Problem formulation">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>03 / 08</div>
+    </div>
+    <div class="kicker reveal">Problem formulation</div>
+    <h2 class="reveal" style="--d:1">One priority request, formulated</h2>
+    <div class="s3">
+        <div class="spec">
+            <div class="row reveal" style="--d:2"><div class="lbl">State</div><div class="t">The clock, each session's hours and break, every booking with its status and confirmed time.</div></div>
+            <div class="row reveal" style="--d:3"><div class="lbl">Actions</div><div class="t">Insert, keep, swap or move a visit.</div></div>
+            <div class="row reveal" style="--d:4"><div class="lbl">Goal</div><div class="t">A feasible plan: no overlaps for a doctor or a patient, breaks respected, every visit inside its session.</div></div>
+            <div class="row reveal" style="--d:5"><div class="lbl">Cost</div><div class="t"><div class="formula">Σ weight × wait + 2 × minutes moved</div><div class="sub">weight = 1 + 5 if the doctor approved priority + 2 if aged 60+ + up to 3 for time waited after check-in + 0 to 1 for booking order</div></div></div>
+            <div class="note reveal" style="--d:6">Until a patient checks in, their confirmed time is a floor: Dorak never brings an absent patient forward.</div>
+        </div>
+        <div class="card ex reveal" style="--d:3">
+            <div class="lbl">Before approval</div>
+            <div class="chips">
+                <div class="chip"><b>09:00</b><span>#1</span></div>
+                <div class="chip"><b>09:15</b><span>#2</span></div>
+                <div class="chip"><b>09:30</b><span>#3</span></div>
+                <div class="chip hot"><b>09:45</b><span>#9</span></div>
+            </div>
+            <div class="lbl">After check-in and the doctor's approval</div>
+            <div class="chips">
+                <div class="chip hot"><b>09:00</b><span>#9</span></div>
+                <div class="chip"><b>09:15</b><span>#1</span></div>
+                <div class="chip"><b>09:30</b><span>#2</span></div>
+                <div class="chip"><b>09:45</b><span>#3</span></div>
+            </div>
+            <div class="ledger">
+                <div><span>Ticket 9 (weight 6) waits 45 minutes less</span><span>−270</span></div>
+                <div><span>Tickets 1 to 3 each wait 15 minutes more</span><span>+75</span></div>
+                <div><span>90 minutes of appointments moved, × 2</span><span>+180</span></div>
+                <div class="total"><span>Planned cost</span><span>335 → 320</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     SLIDE 4: THE SEARCH (technique + why it fits)
+     Parameters from src/core/engine.js
+     ========================================================= -->
+<section class="slide" aria-label="The search">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>04 / 08</div>
+    </div>
+    <div class="kicker reveal">The search</div>
+    <h2 class="reveal" style="--d:1">Searching the space of orders</h2>
+    <div class="strip reveal" style="--d:2">
+        <span class="sp">A plan is an order of tickets. Dorak decodes each order into times and rejects any order that breaks a rule.</span>
+        <span class="pill">4 visits: 24 orders</span>
+        <span class="pill nile">10 visits: 3,628,800 orders</span>
+    </div>
+    <div class="pipe">
+        <div class="card reveal" style="--d:3"><div class="n">1</div><h3>Feasible start</h3><p>Keep the current plan, else insert the new ticket, else run a depth-first search over orders, capped at 1,800 nodes.</p></div>
+        <div class="card reveal" style="--d:4"><div class="n">2</div><h3>Hill climbing</h3><p>Try every swap and insertion and take the best strict improvement. Restart from 5 seeded orders; keep the best climb.</p></div>
+        <div class="card reveal" style="--d:5"><div class="n">3</div><h3>Genetic algorithm</h3><p>Up to 24 orders, tournament selection, order crossover, swap mutation 0.15, 2 elites, 30 generations.</p></div>
+        <div class="card reveal" style="--d:6"><div class="n">4</div><h3>Monte Carlo choice</h3><p>Replay the shortlist on 100 shared draws of visit length; keep the plan with the lowest mean cost.</p></div>
+    </div>
+    <div class="why reveal" style="--d:7">
+        <div class="lbl">Why not something simpler?</div>
+        <p><b>Sort by weight</b> is fast but blind to visit length: it loses when one visit runs long.</p>
+        <p><b>Exhaustive search</b> is complete, but orders grow as n!. Local search finds good plans without listing them all, with no optimality guarantee.</p>
+    </div>
+</section>
+
+<!-- =========================================================
+     SLIDE 5: LIVE DEMO (5 minutes, two cases)
+     ========================================================= -->
+<section class="slide" aria-label="Live demo">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>05 / 08</div>
+    </div>
+    <div class="kicker reveal">Live demo</div>
+    <h2 class="reveal" style="--d:1">Two tabs, two cases</h2>
+    <div class="setup reveal" style="--d:2">
+        <span class="pill nile">A · Clinic owner</span>
+        <span class="pill hot">B · Patient Salma</span>
+        <span class="pill">Demo mode → Reset · fixed clock 16 Dec, 09:00</span>
+    </div>
+    <div class="cases">
+        <div class="card case reveal" style="--d:3">
+            <div class="tag">Case 1 · normal</div>
+            <h3>A priority request</h3>
+            <ol class="steps">
+                <li><span class="who B">B</span><span>Book Dr. Mariam, today 09:00 to 12:00, and ask for priority. Ticket 9 gets 09:45.</span></li>
+                <li><span class="who A">A</span><span>Check Salma in, then record the doctor's approval.</span></li>
+                <li><span class="who B">B</span><span>Salma now sees 09:00, with a time-changed notice.</span></li>
+            </ol>
+        </div>
+        <div class="card case reveal" style="--d:4">
+            <div class="tag">Case 2 · harder</div>
+            <h3>The doctor runs late</h3>
+            <ol class="steps">
+                <li><span class="who B">B</span><span>After a reset, book Dr. Mariam's morning session again.</span></li>
+                <li><span class="who A">A</span><span>Record a 130-minute doctor delay. The morning is flagged as a conflict; no visit is deleted.</span></li>
+                <li><span class="who B">B</span><span>Salma reschedules to the afternoon session, and the conflict clears.</span></li>
+            </ol>
+        </div>
+    </div>
+    <p class="extra reveal" style="--d:5"><b>If time allows:</b> A → Queue → Compare sorting with the AI agent, then set ticket 1 to 45 minutes.</p>
+</section>
+
+<!-- =========================================================
+     SLIDE 6: RESULTS (all numbers printed by `npm run compare`)
+     ========================================================= -->
+<section class="slide" aria-label="Results">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>06 / 08</div>
+    </div>
+    <div class="kicker reveal">Results</div>
+    <h2 class="reveal" style="--d:1">Same 100 scenarios, different waits</h2>
+    <div class="res">
+        <div class="card reveal" style="--d:2">
+            <div class="cap">Ticket 9 approved · 4 patients in Dr. Mariam's morning</div>
+            <table>
+                <tr><th>Method</th><th>Planned cost</th><th>Mean of 100 runs</th><th>Moved</th><th>Invalid</th></tr>
+                <tr><td>First come, first served</td><td>335</td><td>355.45</td><td>0</td><td>0</td></tr>
+                <tr><td>Hill climbing</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
+                <tr><td>Genetic algorithm</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
+                <tr class="win"><td>Monte Carlo choice</td><td>320</td><td>328.26</td><td>4</td><td>0</td></tr>
+            </table>
+            <p class="say">Both searches tie at 320. Simulation then prefers moving ticket 9 to the front, the order with the lowest mean.</p>
+        </div>
+        <div class="card reveal" style="--d:3">
+            <div class="cap">Sort by weight vs Dorak, as ticket 1's visit grows</div>
+            <table>
+                <tr><th>Ticket 1's visit</th><th>Sort by weight</th><th>Dorak</th></tr>
+                <tr><td>15 minutes</td><td>55.37</td><td>55.37</td></tr>
+                <tr><td>30 minutes</td><td>155.01</td><td>155.01</td></tr>
+                <tr class="win"><td>45 minutes</td><td>256.99</td><td>211.94</td></tr>
+            </table>
+            <p class="say">At 45 minutes Dorak sees the two short visits first: planned waiting falls from 105 to 45 minutes, while ticket 1 waits 30.</p>
+        </div>
+    </div>
+    <div class="foot reveal" style="--d:4"><b>Lower is better.</b> Costs are model points: weighted waiting minutes + 2 × minutes moved (+ 3 × overtime in simulation). Reproduce with <b>npm run compare</b>: fixed clock 16 Dec 2026, 09:00; seeds 7313 (restarts) and 313 (GA); 100 shared duration draws. Run on 16 Dec 2026, Node 24.18.1.</div>
+</section>
+
+<!-- =========================================================
+     SLIDE 7: RESULTS AND LIMITS
+     ========================================================= -->
+<section class="slide" aria-label="Results and limits">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>07 / 08</div>
+    </div>
+    <div class="kicker reveal">Results and limits</div>
+    <h2 class="reveal" style="--d:1">What works, and what's next</h2>
+    <div class="three">
+        <div class="card reveal" style="--d:2">
+            <h3 class="h-works">Works today</h3>
+            <ul>
+                <li><b>23 automated tests pass:</b> overlaps, breaks, days off, cancellations, late arrivals, re-planning after a delay.</li>
+                <li>Zero invalid appointments in every compared plan.</li>
+                <li>Same seeds, same plan: every result can be reproduced.</li>
+            </ul>
+        </div>
+        <div class="card reveal" style="--d:3">
+            <h3 class="h-not">Not yet</h3>
+            <ul>
+                <li><b>No-show prediction:</b> staff mark a no-show and Dorak re-plans, but it does not predict one yet.</li>
+                <li><b>A local demo:</b> accounts and data live in the browser, with no server or secure sign-in.</li>
+                <li>Messages are previews that staff send by hand.</li>
+                <li>Bounded search: a good plan, not a guaranteed optimum.</li>
+            </ul>
+        </div>
+        <div class="card reveal" style="--d:4">
+            <h3 class="h-next">Next</h3>
+            <ul>
+                <li>Learn no-show risk and visit length from the clinic's own history.</li>
+                <li>A server with real accounts, then push notifications.</li>
+                <li>Benchmark against an exact solver to measure the gap to the optimum.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     SLIDE 8: THE TEAM (one line per member)
+     Drafted from the roles registered with the TA: confirm before presenting.
+     ========================================================= -->
+<section class="slide" aria-label="The team">
+    <div class="top">
+        <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
+        <div>08 / 08</div>
+    </div>
+    <div class="kicker reveal">The team</div>
+    <h2 class="reveal" style="--d:1">Who built what</h2>
+    <div class="team">
+        <div class="member reveal" style="--d:2"><div class="nm">Mostafa Tarek El-Naggar<small>Team lead</small></div><div class="t">Problem research, PEAS and environment, the baseline rules, the evaluation script</div></div>
+        <div class="member reveal" style="--d:3"><div class="nm">Mostafa Orabi</div><div class="t">Demo data generator, assumptions, fairness rules (late arrivals go last, visits in progress stay locked)</div></div>
+        <div class="member reveal" style="--d:4"><div class="nm">Mahmoud El-Gohary</div><div class="t">Monte Carlo simulator, cost function, live re-planning</div></div>
+        <div class="member reveal" style="--d:5"><div class="nm">Ibrahim Malwa</div><div class="t">Hill climbing and the genetic algorithm</div></div>
+        <div class="member reveal" style="--d:6"><div class="nm">Mohamed Abdelwahab El-Deltony</div><div class="t">Arabic interface, notices and message previews, decision explanations</div></div>
+    </div>
+    <div class="thanks reveal" style="--d:7">
+        <span class="big">Thank you.</span>
+        <span class="pill nile">Questions</span>
+        <span class="pill">github.com/mostafa-orabi/dorak</span>
+    </div>
+</section>
+
+</main>
+</div>
+
+<!-- Presentation chrome: outside the stage -->
+<nav class="deck-controls" id="deckControls" aria-label="Slide navigation">
+    <button id="prevBtn" aria-label="Previous slide">‹</button>
+    <span id="counter">1 / 8</span>
+    <button id="nextBtn" aria-label="Next slide">›</button>
+</nav>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)" aria-label="Toggle edit mode">✎</button>
+
 <script>
-const slides=[...document.querySelectorAll('section')]
-let i=0
-function show(n){i=(n+6)%6;slides.forEach((s,k)=>s.classList.toggle('current',k===i))}
-onkeydown=e=>{if(['ArrowRight',' '].includes(e.key))show(i+1);if(e.key==='ArrowLeft')show(i-1)}
-show(0)
-</script></html>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Keys: → ↓ Space PageDown (next), ← ↑ PageUp (previous), Home, End.
+   Also: on-screen buttons, swipe, mouse wheel. The URL hash keeps the slide on reload.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.counter = document.getElementById('counter');
+        this.controls = document.getElementById('deckControls');
+        this.current = 0;
+        this.wheelLock = false;
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupPointerNav();
+        const fromHash = parseInt(location.hash.slice(1), 10);
+        this.show(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * f) / 2;
+            const y = (window.innerHeight - 1080 * f) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return;
+            const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' '];
+            const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+            if (next.includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+            else if (prev.includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+        });
+    }
+
+    setupPointerNav() {
+        document.getElementById('prevBtn').addEventListener('click', () => this.show(this.current - 1));
+        document.getElementById('nextBtn').addEventListener('click', () => this.show(this.current + 1));
+
+        // Swipe
+        let startX = null;
+        document.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (startX === null) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1));
+            startX = null;
+        });
+
+        // Wheel, locked briefly so one flick moves one slide
+        document.addEventListener('wheel', (e) => {
+            if (this.wheelLock || Math.abs(e.deltaY) < 30 || document.body.classList.contains('editing')) return;
+            this.wheelLock = true;
+            this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+            setTimeout(() => { this.wheelLock = false; }, 700);
+        }, { passive: true });
+
+        // Controls appear on mouse movement and fade when idle
+        let idle = null;
+        document.addEventListener('mousemove', () => {
+            this.controls.classList.add('show');
+            clearTimeout(idle);
+            idle = setTimeout(() => this.controls.classList.remove('show'), 2200);
+        });
+    }
+
+    show(index) {
+        this.current = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((s, i) => {
+            s.classList.toggle('active', i === this.current);
+            s.classList.toggle('visible', i === this.current);
+        });
+        this.counter.textContent = `${this.current + 1} / ${this.slides.length}`;
+        history.replaceState(null, '', '#' + (this.current + 1));
+    }
+}
+
+const deck = new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITOR
+   E or the top-left corner toggles edit mode. Ctrl+S downloads the edited file.
+   =========================================== */
+const editor = {
+    isActive: false,
+    targets: () => document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li span:last-child, .slide td, .slide th, .slide .t, .slide .lbl, .slide .kicker, .slide .goal, .slide .note, .slide .cap, .slide .foot, .slide .pill, .slide .nm'),
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        this.targets().forEach((el) => {
+            if (this.isActive) el.setAttribute('contenteditable', 'true');
+            else el.removeAttribute('contenteditable');
+        });
+    },
+    save() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+        copy.querySelector('body').classList.remove('editing');
+        const toggle = copy.querySelector('#editToggle');
+        if (toggle) toggle.classList.remove('active', 'show');
+        const blob = new Blob(['<!DOCTYPE html>\n' + copy.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Dorak-Slides.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+};
+
+const hotzone = document.getElementById('editHotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable && !e.ctrlKey && !e.metaKey) editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>
