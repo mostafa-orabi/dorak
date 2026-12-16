@@ -298,7 +298,7 @@ tr.win td:last-child { border-radius: 0 16px 16px 0; }
     width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
     background: rgba(238, 243, 241, 0.14); color: #EEF3F1; font-size: 17px;
 }
-.deck-controls span { min-width: 56px; text-align: center; }
+.deck-controls span { min-width: 112px; text-align: center; }
 
 /* ===========================================
    INLINE EDITING (press E, or hover the top-left corner)
@@ -325,7 +325,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide active visible" aria-label="The problem">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>CS313 Artificial Intelligence · Tanta University · 01 / 08</div>
+        <div>CS313 Artificial Intelligence · Tanta University · The problem · 1 min · 01 / 08</div>
     </div>
     <div class="s1">
         <div>
@@ -367,7 +367,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="The agent">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>02 / 08</div>
+        <div>The AI idea · 2 min · 02 / 08</div>
     </div>
     <div class="kicker reveal">The agent</div>
     <h2 class="reveal" style="--d:1">How Dorak sees the clinic</h2>
@@ -396,7 +396,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="Problem formulation">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>03 / 08</div>
+        <div>The AI idea · 03 / 08</div>
     </div>
     <div class="kicker reveal">Problem formulation</div>
     <h2 class="reveal" style="--d:1">One priority request, formulated</h2>
@@ -440,7 +440,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="The search">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>04 / 08</div>
+        <div>The AI idea · 04 / 08</div>
     </div>
     <div class="kicker reveal">The search</div>
     <h2 class="reveal" style="--d:1">Searching the space of orders</h2>
@@ -468,7 +468,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="Live demo">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>05 / 08</div>
+        <div>Live demo · 5 min · 05 / 08</div>
     </div>
     <div class="kicker reveal">Live demo</div>
     <h2 class="reveal" style="--d:1">Two tabs, two cases</h2>
@@ -506,7 +506,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="Results">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>06 / 08</div>
+        <div>Results and limits · 1 min · 06 / 08</div>
     </div>
     <div class="kicker reveal">Results</div>
     <h2 class="reveal" style="--d:1">Same 100 scenarios, different waits</h2>
@@ -542,7 +542,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="Results and limits">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>07 / 08</div>
+        <div>Results and limits · 07 / 08</div>
     </div>
     <div class="kicker reveal">Results and limits</div>
     <h2 class="reveal" style="--d:1">What works, and what's next</h2>
@@ -582,7 +582,7 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(168, 90, 42, 0.
 <section class="slide" aria-label="The team">
     <div class="top">
         <div class="mark"><span class="logo"></span>Dorak <span class="ar">دورك</span></div>
-        <div>08 / 08</div>
+        <div>The team · 1 min · 08 / 08</div>
     </div>
     <div class="kicker reveal">The team</div>
     <h2 class="reveal" style="--d:1">Who built Dorak</h2>
@@ -630,6 +630,14 @@ class SlidePresentation {
         this.setupPointerNav();
         const fromHash = parseInt(location.hash.slice(1), 10);
         this.show(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+        setInterval(() => this.tick(), 1000);
+    }
+
+    // Presenter timer (mm:ss since slide 2 opened) next to the slide count
+    tick() {
+        const t = this.t0 ? Math.floor((Date.now() - this.t0) / 1000) : 0;
+        const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+        this.counter.textContent = `${this.current + 1} / ${this.slides.length} · ${mm}:${ss}`;
     }
 
     setupStageScale() {
@@ -692,7 +700,8 @@ class SlidePresentation {
             s.classList.toggle('active', i === this.current);
             s.classList.toggle('visible', i === this.current);
         });
-        this.counter.textContent = `${this.current + 1} / ${this.slides.length}`;
+        if (this.current > 0 && !this.t0) this.t0 = Date.now();
+        this.tick();
         history.replaceState(null, '', '#' + (this.current + 1));
     }
 }
