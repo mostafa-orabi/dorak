@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Dorak • CS313</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102e2c;color:#163936;font:2.05vw/1.42 Arial,sans-serif;display:grid;min-height:100vh;place-content:center}section{width:100vw;height:56.25vw;background:#fffdf6;padding:4vw 6vw;position:relative;display:none;border-top:.8vw solid #148075}
+section.current{display:block}small,footer{color:#086c60;letter-spacing:.12em;font:bold 1.4vw Arial}h1{font-size:4.4vw;margin:1vw 0 2vw;line-height:1.08;letter-spacing:-.15vw}p{margin:1.4vw 0}b{color:#05685d}div{display:flex;gap:1vw;margin:1vw 0}article{flex:1;padding:1.25vw;background:#e3f2eb;border-radius:.7vw}strong{color:#925410}article b{display:block}aside{padding:1vw 1.4vw;background:#ffedc4;border-left:.4vw solid #cc8723}footer{position:absolute;bottom:2.6vw}nav{position:fixed;right:5vw;bottom:2vh}button{background:#096c61;color:white;border:1px solid white;padding:.5vw 1.25vw;font-size:1.6vw;cursor:pointer}table{width:100%;text-align:right;border-collapse:collapse}td,th{padding:.7vw;border-bottom:1px solid #bcd5ce}td:first-child,th:first-child{text-align:left}tr:last-child{background:#dcf1e7}
+@media(min-aspect-ratio:16/9){body{zoom:calc(100vh / 56.25vw)}}
+@page{size:16in 9in;margin:0}@media print{body{display:block;zoom:1;print-color-adjust:exact}section{display:block;break-after:page}nav{display:none}}
+</style>
+<section><small>DORAK　 /　 CS313　　01</small><h1>Who goes next at the clinic?</h1>
+<p>Four patients have arrived. Ticket 9 requests priority. The queue stays in booking order until a clinician approves the request.</p>
+<b>Pending request</b><div><article>09:00　#1</article><article>09:15　#2</article><article>09:30　#3</article><article><strong>09:45　#9</strong></article></div>
+<b>After approval and replanning</b><div><article><strong>09:00　#9</strong></article><article>09:15　#1</article><article>09:30　#2</article><article>09:45　#3</article></div>
+<aside>Ticket 9 gains 45 minutes. Three patients each wait 15 minutes longer.</aside>
+<footer>ONE CLINIC　 /　 SYNTHETIC DATA</footer></section>
+<section><small>AGENT　 /　 02</small><h1>How the scheduler responds</h1>
+<div><article><b>Performance</b>Zero invalid slots, lower weighted waits and fewer changes.</article><article><b>Environment</b>Doctors, sessions, patients, arrivals and variable visit lengths.</article></div>
+<div><article><b>Actuators</b>Assign times, reorder visits, offer alternatives and prepare alerts.</article><article><b>Sensors</b>Clock, bookings, check-ins, clinician approvals and visit status.</article></div>
+<p>One model-based utility agent updates a rolling schedule. People act independently. Future arrivals and durations are only partly observable.</p>
+<aside>Dynamic, sequential and stochastic. The agent makes discrete decisions on a minute grid.</aside></section>
+<section><small>OBJECTIVE　 /　 03</small><h1>Feasibility comes first</h1>
+<p>Check doctor and patient conflicts, breaks, opening hours, visit length and arrival. Lock active and completed visits. Late arrivals join the tail.</p>
+<div><article><b>Ticket 9 at 09:00</b>Base 1 + approval 5 + age bonus 0 + wait bonus 0 + rank 0 = <b>6</b></article><article><b>Moving 45 minutes earlier</b>Weighted wait falls by 270. The change penalty for this ticket alone is 2 × 45 = <b>90</b></article></div>
+<p>Across all four tickets, planned cost falls from 335 to 320 after counting every change.</p>
+<aside>Without check-in, ticket 9 keeps its earliest confirmed arrival even with approval.</aside></section>
+<section><small>SEARCH　 /　 04</small><h1>Two ways to search the queue</h1>
+<p>Four visits have 24 possible orders. Ten visits have over 3.6 million. Decode each candidate into times and reject conflicts.</p>
+<div><article><b>Hill Climbing</b><p>Start from a feasible order. Try swaps and insertions. Keep the best strict improvement.</p>A local optimum can stop progress.</article><article><b>Genetic Algorithm</b><p>Start with up to 24 orders. Select parents by tournament, cross orders and mutate with probability 0.15.</p>Keep elites for 30 generations.</article></div>
+<aside>Both reached a planned cost of 320. Neither search guarantees a global optimum.</aside></section>
+<section><small>UNCERTAINTY　 /　 05</small><h1>Same scenarios, different waits</h1>
+<p>Each ticket receives the same 100 seeded duration draws across plans. Longer visits push later starts past breaks and may cause overtime.</p>
+<table><tr><th>Method</th><th>Planned</th><th>Mean objective</th><th>Moved</th><th>Violations</th></tr>
+<tr><td>FCFS</td><td>335</td><td>355.45</td><td>0</td><td>0</td></tr>
+<tr><td>Hill Climbing</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
+<tr><td>Genetic Algorithm</td><td>320</td><td>332.42</td><td>3</td><td>0</td></tr>
+<tr><td>Monte Carlo selection</td><td>320</td><td>328.26</td><td>4</td><td>0</td></tr></table>
+<p>Monte Carlo evaluates shortlisted orders. The mean includes weighted waits, change penalties and 3 × overtime minutes.</p>
+<footer>REPRODUCE WITH　 npm run compare</footer></section>
+<section><small>LIVE DEMO　 /　 06</small><h1>Follow ticket 9 in two tabs</h1>
+<div><article><b>01　Patient</b>Book Mariam at 09:00 with a priority request. Check the assigned time of 09:45.</article><article><b>02　Owner</b>Check in Salma. Record external approval. Watch the patient tab update.</article><article><b>03　Patient</b>Verify 09:00, preview the message with staff and cancel.</article></div>
+<p>Try Omar’s full morning session. The patient chooses whether to accept another session.</p>
+<aside>Local simulation only. Sign-in is simulated, messages require manual sending and actual visit lengths remain uncertain.</aside>
+<footer dir="rtl">إبراهيم محمود　 •　 محمد عبدالوهاب　 •　 مصطفى عرابي　 •　 مصطفى النجار　 •　 محمود الجوهاري</footer></section>
+<nav><button onclick="show(i-1)" aria-label="Previous">←</button><button onclick="show(i+1)" aria-label="Next">→</button></nav>
+<script>
+const slides=[...document.querySelectorAll('section')]
+let i=0
+function show(n){i=(n+6)%6;slides.forEach((s,k)=>s.classList.toggle('current',k===i))}
+onkeydown=e=>{if(['ArrowRight',' '].includes(e.key))show(i+1);if(e.key==='ArrowLeft')show(i-1)}
+show(0)
+</script></html>

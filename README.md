@@ -1,169 +1,68 @@
-# Dorak (دورك): an AI clinic agent that predicts no-shows and plans arrival times
+# Dorak | دورك • CS313
 
-**CS313 Artificial Intelligence** · Faculty of Computers and Information, Tanta University · Team project, 2026
+A single-clinic scheduling demonstration. Use invented data only. Clinical decisions belong to an external clinician. No diagnosis, symptom interpretation or automatic medical priority.
 
-> In many Egyptian clinics, "booking" means *come at 7, first come, first served*. Patients wait for hours, while some booked patients never show up and the doctor sits idle.
-> **Dorak** learns which patients are likely to miss their appointment, simulates the evening hundreds of times, and tells every patient the best time to arrive.
+## Windows
 
-Status: **proposal and plan (week 0)**. Results will be added as the prototype produces them. No result numbers are claimed yet.
+فك الضغط، افتح مجلد Dorak وشغل Start-Dorak.cmd لو Node موجود. سيب الشاشة السودا مفتوحة. افتح نفس العنوان في تبويبين عاديين في نفس المتصفح. لو الصفحة فتحت قبل السيرفر اعمل تحديث. من الفوتر افتح وضع التجربة لاختيار حساب أو لإعادة الضبط. ده بيمسح كل تغييرات التجربة.
 
----
+With Node 22 or 24 installed, the included dist build runs offline with no npm downloads. Run **node offline.js** in the Dorak folder or double-click Start-Dorak.cmd. Open http://127.0.0.1:5173 in both tabs. Stop the server with Ctrl+C before starting another one. Avoid localhost, private windows and other ports because storage is origin-specific.
 
-## 1. The problem
+For development open Command Prompt in the extracted Dorak folder. Use internet for the first install.
 
-**Who suffers, and where?** Patients and doctors in outpatient clinics: private clinics and university-hospital outpatient departments in Egypt.
+```bat
+npm install
+npm test
+npm run compare
+npm run dev
+```
 
-**Evidence that it is real**
+For a fresh production build stop dev first, then run these commands offline.
 
-| Finding | Source |
+```bat
+npm run build
+npm run preview
+```
+
+## Two-minute demonstration
+
+1. Complete the three-step guide or select Skip. Replay using How to book in the footer. Open Demo mode in the footer of each tab for the quick accounts and reset controls. Reset once. Select the fixed demo clock if necessary (16 December 2026 at 09:00 Cairo). Changing clock mode replaces the data. Tab A uses Clinic owner, B uses Salma. One-click sign-in or mobile 01000000000 for owner and 01000000001 for Salma. Both demo PINs are 3130.
+2. B chooses Book, Mariam, today, 09:00 to 12:00. Check Request priority and confirm. Ticket 9 receives 09:45. A checks in Salma before recording approval. Pending still gives 09:45.
+3. A records Clinician approved. B now shows 09:00. A opens Decision and move to see the weight, then Outbox to preview the change. Never send a message. B cancels. Repeat after reset.
+4. For capacity, choose Omar today from 09:00 to 10:00. Three 20-minute visits fill the hour. Choose the alternative only if desired. For conflict handling, book Salma again in Mariam's morning session after reset and record a 130-minute doctor delay. Use Reschedule in B to accept the afternoon.
+5. Open docs/Dorak-Slides.html directly. Use arrows or print landscape with browser headers disabled.
+
+## Problem and PEAS
+
+The model-based utility agent holds a minute clock, session capacity, bookings, status and prior assignments. It can insert, keep, swap and relocate visits. Its goal is a feasible plan with low expected cost. One decision maker simulates scheduling. The real environment is multi-agent because patients, clinicians and staff act independently. Future arrivals are partially observable, durations stochastic and queues dynamic. Choices are sequential because they change later options. Continuous time is discretized into minutes.
+
+| PEAS | Clinic model |
 |---|---|
-| 46.7% of 484 outpatients at Ain Shams University Hospitals reported long waits (1999) | Journal of the Egyptian Public Health Association, [abstract](https://search.bvsalud.org/gim/resource/pt/emr-51226) |
-| Clinics usually overbook "blindly", without considering when a no-show is likely. In the authors' simulations, overbooking only where a no-show is predicted cut patient waiting by at least 6% and overtime by 27% compared with flat overbooking (2014) | Huang and Hanauer, Applied Clinical Informatics, [PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098) |
+| Performance | Zero invalid appointments, lower weighted waiting, fewer disruptive moves |
+| Environment | Sessions, doctors, patients, arrivals and varying visit lengths |
+| Actuators | Assign slots, reorder, offer alternatives, prepare notifications |
+| Sensors | Clock, booking events, check-ins, clinician decisions and visit status |
 
-We will add local evidence from interviews with clinics in Tanta.
+## Method and assumptions
 
-**Why it matters:** hours lost by patients, crowded waiting rooms, idle doctor time, lost clinic income, and patients who give up and never get treated.
+A candidate orders movable ticket IDs in one session. Decode around fixed commitments. Half-open intervals permit adjacent visits. Check duration, availability, breaks, days off, doctor and beneficiary conflicts. Check-in establishes presence and permits earlier service. Otherwise confirmed start is a lower bound. Active and completed visits stay fixed. A late ticket follows all currently waiting tickets. Manual moves require a reason and must pass the decoder. All state changes use a validated draft. Failed rescheduling leaves the original untouched. A successful reschedule creates a fresh ticket and priority request if selected.
 
-## 2. Where is the intelligence?
+The weight is 1 + 5 for approval + 2 for age 60 or older + min(3, checked-in minutes / 30) + booking rank bonus. The earliest movable request gets 1 and latest 0, linearly spaced with 0 for a singleton. IDs encode insertion order. Freeze weights per run. Minimize weighted minutes since session start or later readiness plus twice absolute confirmed minutes moved. Prefer fewer changes then earlier IDs on planned ties. These are classroom choices, not clinical policy.
 
-Traced with the course framework from Section 1 (*AI Around Us*):
+Compare current plan and FCFS. Try direct insertion and bounded fallback search (1800 nodes). A failed search is inconclusive. Hill Climbing starts from the base plan and makes five random restarts using seed 7313. Each climb takes the best strictly improving swap or insertion for up to 16 rounds, or two above 12 visits. The best of all six results survives. Feasible starts may repeat when the bounded search finds fewer than five alternatives.
 
-| Stage | What Dorak does |
-|---|---|
-| **Sense** | reads each booking (age, gender, days between booking and visit, SMS reminder, chronic conditions, the patient's past no-shows) and live check-ins |
-| **Perceive** | notices who is late, who is absent, and which visit is running long |
-| **Represent** | each patient as a show-up probability plus a visit-length distribution; the evening as a list of time slots |
-| **Reason / Predict** | *predicts* each patient's chance of not showing up; *reasons* that an absent patient frees a slot |
-| **Solve / Plan / Decide** | searches for the arrival times and double-bookings with the best expected outcome |
-| **Act** | sends every patient an arrival time, and "come 15 minutes later" messages when plans change |
-| **Learn / Adapt** | *adapts* by re-planning live during the evening; *learns* by retraining on the clinic's own new appointments |
+لو وقف عند local optimum؟ بنعيد البدء من 5 ترتيبات عشوائية ثابتة الـ seed وبناخد أحسنهم
 
-The intelligence is not the booking list. It is what Dorak does with the information.
+GA uses feasible seeds, tournament selection with fitness 1/(1+cost), order crossover, swap mutation 0.15, two elites, up to 24 members and 30 generations. Both limit exploration of factorial order spaces. Neither guarantees optimality. No assumptions about course coverage.
 
-## 3. The agent
+Monte Carlo evaluates up to seven distinct plans including baseline with 100 shared seeded draws by ticket. Duration multipliers 0.8, 1, 1.3 have probabilities 0.2, 0.6, 0.2. Simulated starts respect planned times, preceding visits and breaks. Mean weighted wait plus stability and three times mean overtime determines selection, preserving baseline on a tie. Planned feasibility does not guarantee actual completion times. The comparison script reproduces slide 5. Both searches tie at 320 while simulation favors a different order with equal planned cost.
 
-### PEAS
+## Files and limits
 
-| | |
-|---|---|
-| **Performance measure** | average and maximum patient waiting time; doctor idle time; overtime after closing; share of patients who wait more than 30 minutes |
-| **Environment** | one clinic session (for example 7 pm to 11 pm), one doctor (extendable), the list of booked patients, random visit lengths, no-shows and late arrivals |
-| **Actuators** | publish each patient's arrival time; send "come later" messages; double-book selected slots; reorder the queue when someone is absent |
-| **Sensors** | booking data (patient history, days since booking, SMS reminder, visit type where the clinic records it); check-in events (who arrived, when); start and end time of each consultation |
+- src/core/engine.js implements scoring, decoding, search and simulation. src/core/clinic.js handles data, transactions and the clock. src/main.jsx loads React, Bootstrap and local fonts. src/App.jsx coordinates session state. src/pages contains access, booking, queue, messages and management. src/components contains the shared layout, illustration, appointment and session picker. Edit src/brand.js for the clinic display name and src/styles for design tokens. Rebuild after any source change. The onboarding flag dorak.intro.v1 is per browser origin and persists across data resets. clinic.test.js and compare.js run on Node.
+- Shared versioned localStorage and tab sessionStorage simulate accounts. Web Locks serialize writes when supported. Without them use one writer at a time. No secure authentication, remote sync, real delivery or external runtime services. WhatsApp links require internet and manual action. Copy works locally on supported browsers.
+- Designed for small queues. Planning runs synchronously. The seven-day dataset starts at reset. Reset again on another day for a fresh window. Two editable sessions per doctor per day, one optional break each, specialty stored on the doctor. Real mode starts with the same fictional morning bookings, so historical slots may need staff review. The fixed clock stays at 09:00. Actual overruns require staff delay entry. A failed action can require staff to reschedule or clear a conflict before retrying.
+- Before sharing, verify both tabs, tests and slides on the presentation laptop. Include source, lockfile, dist and docs. Exclude node_modules and real personal data. If sharing by Drive or GitHub, check viewer access from a signed-out window and verify the downloaded copy starts. No publication is automated.
 
-### Environment properties
-
-| Property | Dorak's environment | Why |
-|---|---|---|
-| Observable | **Partially observable** | it cannot see who will show up or how long each visit will take |
-| Deterministic | **Stochastic** | attendance and visit length are random |
-| Episodic | **Sequential** | every arrival time affects everyone after it |
-| Static | **Dynamic** | the evening keeps moving while the agent re-plans |
-| Discrete | **Continuous time**, discretised into 5-minute slots | |
-| Agents | **Single agent** | patients act randomly, not strategically |
-| Known | **Partly known** | the rules of the clinic are known; the probabilities are learned from data |
-
-### Climbing the agent ladder (Section 2)
-
-| Agent type | In the clinic |
-|---|---|
-| Simple reflex | "Everyone come at 7." The same rule every evening, whoever is booked. |
-| Model-based | a receptionist who keeps track of who is inside and who is waiting |
-| Goal-based | "see every patient before 11 pm" |
-| Utility-based | scores every plan with one number: waiting + idle time + overtime, and picks the best |
-| **Learning (Dorak)** | learns each patient's no-show chance from 110,527 real appointments, and gets better with the clinic's own data |
-
-Dorak is rational in the course's sense: it cannot know who will show up (*rational is not omniscient*), so it makes the **best expected decision** with what it can perceive and know.
-
-## 4. Methods, and why these
-
-1. **Learning: predict the no-show probability of each appointment.** Simple, explainable models first (Naive Bayes, logistic regression, decision tree). Trained on earlier dates and tested on later dates the model never saw, so the result reflects real future use.
-2. **Uncertainty: model the evening as random.** Show-up is a coin flip with the predicted probability; visit length follows a distribution taken from the Tanta clinic interviews (stated as assumptions until measured). A plan is scored by simulating many evenings (Monte Carlo) and averaging waiting, idle time and overtime.
-3. **Search: find the best plan.** The plan is an assignment, not a path: each patient gets a time slot, and some slots are double-booked. We compare two searches over complete plans:
-   - **Hill climbing** with random restarts: change one arrival time and keep the change if the simulated cost drops.
-   - **Genetic algorithm** (Section 7): a chromosome holds one gene per patient, the gene is the time slot; fitness is the simulated expected cost.
-
-**Problem formulation (Section 3 style)**
-
-| | |
-|---|---|
-| State | a complete plan: an arrival slot for every booked patient |
-| Actions | move one patient one slot earlier or later; swap two patients; add or remove a double-booking |
-| Constraints | one doctor at a time; arrivals inside the session; nobody booked before the session starts |
-| Objective | minimise expected cost = waiting + idle time + overtime (weights chosen with clinic staff) |
-
-**Why not the other methods?**
-- *Classical path search (BFS, UCS, A\*)*: there is no path to a goal; only the final plan matters, and its quality is noisy, so search over complete plans fits better.
-- *Pure constraint satisfaction*: many plans satisfy the rules; the real question is which one is best under randomness.
-- *Fixed rules*: a rule cannot adapt to who is booked tonight. We keep rules as baselines and measure the difference.
-
-## 5. Honest evaluation: baselines Dorak must beat
-
-| Strategy | Description |
-|---|---|
-| B1: Come at 7 | everyone is told the session start time, first come first served |
-| B2: Fixed slots | one patient every average-visit-length minutes |
-| B3: Blind overbooking | double-book every k-th slot, regardless of who is booked |
-| **Dorak** | risk-aware arrival times and double-booking, found by search |
-
-Metrics: average and maximum wait, doctor idle time, overtime, share of patients waiting more than 30 minutes. Tested on clinic days the model never saw.
-
-## 6. Data
-
-- **[Medical Appointment No Shows](https://www.kaggle.com/datasets/joniarroba/noshowappointments)** (Kaggle, licence CC BY-NC-SA 4.0): 110,527 real appointments from public clinics in Vitória, Brazil, each labelled *showed* or *no-show*. Its 14 columns: patient ID, appointment ID, gender, scheduled day, appointment day, age, neighbourhood, welfare programme (Bolsa Família), hypertension, diabetes, alcoholism, disability, SMS received, no-show.
-- **What it does not contain:** visit type, visit length or time of day. Visit lengths and session hours come from the Tanta interviews.
-- **Local field data:** short interviews with clinics in Tanta (how they book, typical visit length, how often patients miss). Every number in the project will say whether it comes from Brazil or from Tanta.
-
-## 7. Research we build on
-
-- Huang and Hanauer (2014): predictive, patient-specific overbooking, compared with flat overbooking ([PMC4187098](https://pmc.ncbi.nlm.nih.gov/articles/PMC4187098)).
-- LaGanga and Lawrence: the value of overbooking under different no-show rates, using analytical and simulation models ([working paper](https://leeds-faculty.colorado.edu/lawrencs/Research/ApptSched/SchedOvbCost101905.pdf)).
-- Li et al. (2019), *Production and Operations Management* 28(8): individualised no-show predictions for overbooking and reminders ([record](https://ideas.repec.org/a/bla/popmgt/v28y2019i8p2068-2086.html)).
-- Reading list: Klassen and Yoogalingam (2009), simulation optimisation for outpatient appointments.
-
-## 8. How Dorak uses the whole course
-
-| CS313 phase | In Dorak |
-|---|---|
-| Foundations: agents, problem formulation | PEAS, environment properties, the agent ladder, the plan as a formulated problem |
-| Solving by search: search, constraints | hill climbing and a genetic algorithm over complete plans, with the clinic's rules as constraints |
-| Knowledge and reasoning: uncertainty | probabilities, expected cost, Monte Carlo simulation of the evening |
-| Learning | the no-show model, tested on future days |
-
-*"Real systems combine every idea from the course."* Dorak is our integrated case.
-
-## 9. Prototype: the Dorak Lab
-
-An interactive web page in the spirit of the course labs:
-
-1. Pick tonight's booked patients (sampled from test days) and see each patient's predicted risk.
-2. Press **Plan** and watch the search improve the plan, generation by generation.
-3. Watch the same evening simulated under B1, B2, B3 and Dorak side by side: an animated waiting room plus the metrics.
-4. **Live mode:** mark a patient absent or a visit running long, and Dorak re-plans and shows the "come later" messages.
-
-## 10. Team and roles
-
-| Role | Responsibility |
-|---|---|
-| Team lead | problem research, coordination, presentation |
-| Learning | no-show model and its evaluation on unseen days |
-| Uncertainty and search | the evening simulator, hill climbing and the genetic algorithm |
-| Interface | the Dorak Lab web page and visuals |
-| Field research and report | clinic interviews, business case, documentation |
-
-## 11. Timeline
-
-| Week | Goal |
-|---|---|
-| 1 | explore the data, no-show model v1, clinic interviews, simulator v1 |
-| 2 | hill climbing and genetic algorithm, baselines, first results |
-| 3 | Dorak Lab web page, live re-planning, evaluation on unseen days |
-| 4 | visuals, slides, rehearsal |
-
-## 12. What we expect to learn beyond the course
-
-Simulation-based optimisation; testing a model on future data instead of a random split; handling imbalanced data (most patients do show up); how real clinics actually book.
-
-## 13. Business angle
-
-Clinics lose income from empty slots and patients lose hours. Dorak could become a "smart arrival time" add-on for clinic booking, delivered as simple text or WhatsApp messages. (A commercial version would need data with a commercial licence; the Kaggle set is non-commercial.)
+## V3 comparison
+Open owner → Queue → Compare sorting with the AI agent. Switch ticket 1 between 15 and 45 minutes. This runs the real planner on an isolated fixture. The separate last-plan panel records the most recent automated run, not a prediction from the fixture. A descending weight sort with ID tie-break uses the same decoder, constraints and scenarios. Include that plan in the shortlist when feasible. The visit type and main symptom are optional fictional inputs stored locally for staff review only. Never enter real health data.
