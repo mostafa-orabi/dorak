@@ -30,7 +30,7 @@ npm run preview
 2. B chooses Book, Mariam, today, 09:00 to 12:00. Check Request priority and confirm. Ticket 9 receives 09:45. A checks in Salma before recording approval. Pending still gives 09:45.
 3. A records Clinician approved. B now shows 09:00. A opens Decision and move to see the weight, then Outbox to preview the change. Never send a message. B cancels. Repeat after reset.
 4. For capacity, choose Omar today from 09:00 to 10:00. Three 20-minute visits fill the hour. Choose the alternative only if desired. For conflict handling, book Salma again in Mariam's morning session after reset and record a 130-minute doctor delay. Use Reschedule in B to accept the afternoon.
-5. Open docs/Dorak-Slides.html directly. Use arrows or print landscape with browser headers disabled. docs/Notes.md contains Egyptian Arabic speaker notes and ten viva answers.
+5. Open docs/Dorak-Slides.html directly. Use arrows or print landscape with browser headers disabled.
 
 ## Problem and PEAS
 
